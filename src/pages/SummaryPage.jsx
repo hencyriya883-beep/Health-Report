@@ -9,6 +9,7 @@ import {
   ClipboardList,
   ShieldAlert,
   Languages,
+  HelpCircle,
 } from 'lucide-react';
 import { useReport } from '../context/ReportContext';
 import { UI_TRANSLATIONS } from '../data/sampleReports';
@@ -28,26 +29,34 @@ export default function SummaryPage() {
     supportedLanguages,
   } = useReport();
 
-  const outOfRangeTests = activeReport.tests.filter(
-    (test) => test.status !== 'Within Range'
+  const tests = activeReport.tests || [];
+  const uncertainTests = tests.filter(
+    (test) => test.isUncertain || test.status === 'Needs Confirmation'
   );
-  const normalTests = activeReport.tests.filter(
-    (test) => test.status === 'Within Range'
+  const outOfRangeTests = tests.filter(
+    (test) => !test.isUncertain && (test.status === 'High' || test.status === 'Low')
+  );
+  const normalTests = tests.filter(
+    (test) => !test.isUncertain && test.status === 'Within Range'
   );
 
   const localeMeta = UI_TRANSLATIONS[selectedLanguage] || UI_TRANSLATIONS.kn;
 
   const handleDownloadReport = () => {
+    const sourceLine = activeReport.isSample
+      ? `DATASET STATUS : SAMPLE DATA (${activeReport.title})`
+      : `DATASET STATUS : EXTRACTED FROM UPLOADED REPORT (${uploadedFile?.name || activeReport.title})`;
+
     const lines = [
       '==================================================================',
       'AI MEDICAL REPORT TRANSLATOR AND INTERPRETER — SUMMARY REPORT',
       '==================================================================',
-      `DATASET STATUS : SAMPLE DATA (${activeReport.title})`,
+      sourceLine,
       `PATIENT PROFILE: ${activeReport.patientLabel}`,
       `TARGET LANGUAGE: ${activeLanguageObj.name} (${activeLanguageObj.nativeName})`,
-      uploadedFile
-        ? `ATTACHED FILE  : ${uploadedFile.name} (Frontend demo — sample values shown below)`
-        : 'ATTACHED FILE  : None (Sample dataset mode)',
+      activeReport.extractionMethod
+        ? `EXTRACTION     : ${activeReport.extractionMethod}`
+        : 'EXTRACTION     : Sample Reference Dataset',
       `GENERATED AT   : ${new Date().toLocaleString()}`,
       '',
       '--- SIMPLE ENGLISH SUMMARY ---',
@@ -57,24 +66,38 @@ export default function SummaryPage() {
       activeReport.summaryOverview[selectedLanguage] ||
         activeReport.summaryOverview.en,
       '',
+      ...(uncertainTests.length > 0
+        ? [
+            '--- READINGS REQUIRING MANUAL CONFIRMATION (EXPLANATION WITHHELD) ---',
+            ...uncertainTests.map(
+              (t) =>
+                `* ${t.name}: ${t.value || 'Missing'} ${t.unit} [Needs Confirmation] | Reference Range: ${t.referenceRange}\n  Reason: ${(t.uncertaintyReasons || []).join('; ')}`
+            ),
+            '',
+          ]
+        : []),
       '--- VALUES OUTSIDE REFERENCE RANGE (HIGH / LOW) ---',
       ...(outOfRangeTests.length > 0
         ? outOfRangeTests.map(
             (t) =>
               `* ${t.name}: ${t.value} ${t.unit} [${t.status.toUpperCase()}] | Reference Range: ${t.referenceRange}\n  English: ${t.simpleEnglish}\n  ${activeLanguageObj.name}: ${t.translations[selectedLanguage] || t.simpleEnglish}`
           )
-        : ['None — all sample tests in this dataset are within reference range.']),
+        : ['None — no confirmed tests outside the reference range.']),
       '',
       '--- VALUES WITHIN REFERENCE RANGE ---',
-      ...normalTests.map(
-        (t) =>
-          `* ${t.name}: ${t.value} ${t.unit} [Within Range] | Reference Range: ${t.referenceRange}`
-      ),
+      ...(normalTests.length > 0
+        ? normalTests.map(
+            (t) =>
+              `* ${t.name}: ${t.value} ${t.unit} [Within Range] | Reference Range: ${t.referenceRange}`
+          )
+        : ['None confirmed within reference range.']),
       '',
       '--- IMPORTANT MEDICAL DISCLAIMER ---',
-      'This summary uses SAMPLE DATA for educational and demonstration purposes.',
+      activeReport.isSample
+        ? 'This summary uses SAMPLE DATA for educational and demonstration purposes.'
+        : 'Values above were extracted directly from your uploaded report without alteration.',
       'No medical values were changed and no medical diagnosis is provided.',
-      'Always consult a qualified healthcare professional to interpret real lab results.',
+      'Always consult a qualified healthcare professional to interpret lab results.',
       '==================================================================',
     ];
 
@@ -84,7 +107,7 @@ export default function SummaryPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${activeReport.id}-sample-summary-${selectedLanguage}.txt`;
+    link.download = `${activeReport.isSample ? activeReport.id : 'uploaded-report'}-summary-${selectedLanguage}.txt`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -169,6 +192,52 @@ export default function SummaryPage() {
         </div>
       </section>
 
+      {/* Uncertain Readings Requiring Confirmation */}
+      {uncertainTests.length > 0 && (
+        <section className="card uncertain-summary-section">
+          <div className="section-title-row">
+            <HelpCircle size={20} className="uncertain-icon" aria-hidden="true" />
+            <div>
+              <h2>Readings Requiring Manual Confirmation ({uncertainTests.length})</h2>
+              <p>
+                These OCR readings or reference ranges were uncertain, so no automated
+                interpretation was generated. Return to the Analysis page to confirm
+                them against your original report.
+              </p>
+            </div>
+          </div>
+
+          <div className="attention-cards">
+            {uncertainTests.map((test) => (
+              <div key={test.id} className="attention-card is-uncertain">
+                <div className="attention-card-top">
+                  <div>
+                    <span className="attention-sample-chip">NEEDS CONFIRMATION</span>
+                    <h3>{test.name}</h3>
+                  </div>
+                  <StatusBadge status={test.status} />
+                </div>
+                <div className="attention-numbers">
+                  <div>
+                    <span>Extracted Value</span>
+                    <strong>
+                      {test.value || '—'} {test.unit}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Reference Range</span>
+                    <strong>{test.referenceRange}</strong>
+                  </div>
+                </div>
+                <p className="attention-explain">
+                  {(test.uncertaintyReasons || []).join(' · ')}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Highlighted Out-of-Range Values */}
       <section className="card attention-section">
         <div className="section-title-row">
@@ -176,15 +245,16 @@ export default function SummaryPage() {
           <div>
             <h2>Values Outside Reference Range ({outOfRangeTests.length})</h2>
             <p>
-              These sample values are above or below the standard reference range. They
-              are not a diagnosis—please review them with a qualified doctor.
+              These confirmed values are above or below the report&apos;s reference
+              range. They are not a diagnosis—please review them with a qualified
+              doctor.
             </p>
           </div>
         </div>
 
         {outOfRangeTests.length === 0 ? (
           <p className="all-normal-msg">
-            All tests in this sample dataset are within the standard reference range.
+            No confirmed tests are outside the report&apos;s reference range.
           </p>
         ) : (
           <div className="attention-cards">
@@ -197,7 +267,9 @@ export default function SummaryPage() {
               >
                 <div className="attention-card-top">
                   <div>
-                    <span className="attention-sample-chip">SAMPLE DATA</span>
+                    <span className="attention-sample-chip">
+                      {activeReport.isSample ? 'SAMPLE DATA' : 'EXTRACTED VALUE'}
+                    </span>
                     <h3>{test.name}</h3>
                   </div>
                   <StatusBadge status={test.status} />
@@ -234,8 +306,8 @@ export default function SummaryPage() {
           <div>
             <h2>Values Within Reference Range ({normalTests.length})</h2>
             <p>
-              These sample measurements fall within the typical laboratory reference
-              range.
+              These confirmed measurements fall within the reference range printed on
+              the report.
             </p>
           </div>
         </div>
@@ -245,26 +317,32 @@ export default function SummaryPage() {
             <thead>
               <tr>
                 <th>Test Name</th>
-                <th>Sample Value</th>
+                <th>{activeReport.isSample ? 'Sample Value' : 'Extracted Value'}</th>
                 <th>Reference Range</th>
                 <th>Status</th>
               </tr>
             </thead>
             <tbody>
-              {normalTests.map((test) => (
-                <tr key={test.id}>
-                  <td>
-                    <strong>{test.name}</strong>
-                  </td>
-                  <td>
-                    {test.value} {test.unit}
-                  </td>
-                  <td>{test.referenceRange}</td>
-                  <td>
-                    <StatusBadge status={test.status} />
-                  </td>
+              {normalTests.length === 0 ? (
+                <tr>
+                  <td colSpan={4}>No confirmed within-range tests in this report.</td>
                 </tr>
-              ))}
+              ) : (
+                normalTests.map((test) => (
+                  <tr key={test.id}>
+                    <td>
+                      <strong>{test.name}</strong>
+                    </td>
+                    <td>
+                      {test.value} {test.unit}
+                    </td>
+                    <td>{test.referenceRange}</td>
+                    <td>
+                      <StatusBadge status={test.status} />
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -274,10 +352,12 @@ export default function SummaryPage() {
       <div className="summary-disclaimer">
         <ShieldAlert size={18} aria-hidden="true" />
         <p>
-          <strong>Important Notice:</strong> All test numbers shown above belong to
-          clearly labeled <strong>Sample Data</strong> and have not been altered. This
-          tool explains medical terms in plain language and translates them for easier
-          reading—it does not provide medical diagnoses or treatment advice.
+          <strong>Important Notice:</strong>{' '}
+          {activeReport.isSample
+            ? 'All test numbers shown above belong to clearly labeled Sample Data and have not been altered.'
+            : 'All test numbers shown above were extracted directly from your uploaded report without modification.'}{' '}
+          This tool explains medical terms in plain language and translates them for
+          easier reading—it does not provide medical diagnoses or treatment advice.
         </p>
       </div>
 

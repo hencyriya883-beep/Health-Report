@@ -205,3 +205,94 @@
     grid-template-columns: 1fr;
   }
 }
+
+.stats-grid {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.stat-uncertain .stat-label,
+.stat-uncertain .stat-value {
+  color: #1d4ed8;
+}
+
+.uncertain-box {
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  border-left: 4px solid #2563eb;
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+}
+
+.uncertain-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #1e40af;
+  margin-bottom: 8px;
+}
+
+.uncertain-reasons {
+  margin-left: 18px;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+}
+
+.raw-line-snippet {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.raw-line-snippet code {
+  background: #ffffff;
+  border: 1px solid #dbeafe;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--text-main);
+}
+
+.confirm-reading-form {
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+
+.confirm-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.confirm-fields-grid label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.confirm-fields-grid input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+
+.confirm-error {
+  font-size: 0.82rem;
+  color: var(--status-high-text);
+  margin-bottom: 8px;
+}
+
+@media (max-width: 680px) {
+  .confirm-fields-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -27,3 +27,9 @@
   color: var(--status-low-text);
   border-color: var(--status-low-border);
 }
+
+.status-uncertain {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #93c5fd;
+}

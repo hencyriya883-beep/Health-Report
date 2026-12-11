@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useReport } from '../context/ReportContext';
 import { UI_TRANSLATIONS } from '../data/sampleReports';
+import { getLocalizedStatusLabel } from '../utils/translator';
 import WorkflowStepper from '../components/WorkflowStepper';
 import SampleBanner from '../components/SampleBanner';
 import StatusBadge from '../components/StatusBadge';
@@ -90,7 +91,9 @@ export default function TranslationPage() {
       <section className="card translation-overview-card">
         <div className="overview-header">
           <div>
-            <span className="sample-tag-inline">SAMPLE DATA</span>
+            <span className="sample-tag-inline">
+              {activeReport.isSample ? 'SAMPLE DATA' : 'EXTRACTED REPORT'}
+            </span>
             <h2>Overall Report Overview</h2>
           </div>
           <button
@@ -133,64 +136,73 @@ export default function TranslationPage() {
 
       {/* Individual Test Translations */}
       <div className="translation-cards-list">
-        {activeReport.tests.map((test) => {
-          const translatedText =
-            test.translations[selectedLanguage] || test.simpleEnglish;
-          const localizedStatus =
-            localeMeta.statusLabels[test.status] || test.status;
+        {activeReport.tests.length === 0 ? (
+          <div className="card">
+            No extracted test items available to translate. Upload a report or switch to
+            Sample Demo Mode.
+          </div>
+        ) : (
+          activeReport.tests.map((test) => {
+            const translatedText =
+              test.translations[selectedLanguage] || test.simpleEnglish;
+            const localizedStatus = getLocalizedStatusLabel(
+              test.status,
+              selectedLanguage
+            );
 
-          return (
-            <article key={test.id} className="card translation-item-card">
-              <div className="translation-item-top">
-                <div className="translation-test-meta">
-                  <h3>{test.name}</h3>
-                  <p className="translation-values">
-                    Value:{' '}
-                    <strong>
-                      {test.value} {test.unit}
-                    </strong>{' '}
-                    · Reference Range: <strong>{test.referenceRange}</strong>
-                  </p>
+            return (
+              <article key={test.id} className="card translation-item-card">
+                <div className="translation-item-top">
+                  <div className="translation-test-meta">
+                    <h3>{test.name}</h3>
+                    <p className="translation-values">
+                      Value:{' '}
+                      <strong>
+                        {test.value || '—'} {test.unit}
+                      </strong>{' '}
+                      · Reference Range: <strong>{test.referenceRange}</strong>
+                    </p>
+                  </div>
+                  <div className="translation-item-actions">
+                    <StatusBadge status={test.status} />
+                    <button
+                      type="button"
+                      className="copy-icon-btn"
+                      onClick={() => handleCopy(test.id, translatedText)}
+                      aria-label={`Copy ${activeLanguageObj.name} translation for ${test.name}`}
+                      title="Copy translated explanation"
+                    >
+                      {copiedId === test.id ? (
+                        <Check size={16} aria-hidden="true" />
+                      ) : (
+                        <Copy size={16} aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
                 </div>
-                <div className="translation-item-actions">
-                  <StatusBadge status={test.status} />
-                  <button
-                    type="button"
-                    className="copy-icon-btn"
-                    onClick={() => handleCopy(test.id, translatedText)}
-                    aria-label={`Copy ${activeLanguageObj.name} translation for ${test.name}`}
-                    title="Copy translated explanation"
-                  >
-                    {copiedId === test.id ? (
-                      <Check size={16} aria-hidden="true" />
-                    ) : (
-                      <Copy size={16} aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
-              </div>
 
-              <div className="localized-status-line">
-                <span>Status in {activeLanguageObj.name}:</span>
-                <strong>{localizedStatus}</strong>
-              </div>
+                <div className="localized-status-line">
+                  <span>Status in {activeLanguageObj.name}:</span>
+                  <strong>{localizedStatus}</strong>
+                </div>
 
-              <div className="bilingual-grid">
-                <div className="lang-panel original-panel">
-                  <span className="panel-badge">Original (English)</span>
-                  <p>{test.simpleEnglish}</p>
+                <div className="bilingual-grid">
+                  <div className="lang-panel original-panel">
+                    <span className="panel-badge">Original (English)</span>
+                    <p>{test.simpleEnglish}</p>
+                  </div>
+                  <div className="lang-panel translated-panel">
+                    <span className="panel-badge translated-badge">
+                      <Languages size={13} aria-hidden="true" />
+                      Translated ({activeLanguageObj.nativeName})
+                    </span>
+                    <p>{translatedText}</p>
+                  </div>
                 </div>
-                <div className="lang-panel translated-panel">
-                  <span className="panel-badge translated-badge">
-                    <Languages size={13} aria-hidden="true" />
-                    Translated ({activeLanguageObj.nativeName})
-                  </span>
-                  <p>{translatedText}</p>
-                </div>
-              </div>
-            </article>
-          );
-        })}
+              </article>
+            );
+          })
+        )}
       </div>
 
       <p className="localized-disclaimer-note">{localeMeta.disclaimer}</p>

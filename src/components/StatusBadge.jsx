@@ -1,5 +1,10 @@
 import React from 'react';
-import { CheckCircle2, ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import {
+  CheckCircle2,
+  ArrowUpCircle,
+  ArrowDownCircle,
+  HelpCircle,
+} from 'lucide-react';
 import './StatusBadge.css';
 
 export default function StatusBadge({ status }) {
@@ -17,6 +22,15 @@ export default function StatusBadge({ status }) {
       <span className="status-badge status-low">
         <ArrowDownCircle size={15} aria-hidden="true" />
         Low
+      </span>
+    );
+  }
+
+  if (status === 'Needs Confirmation') {
+    return (
+      <span className="status-badge status-uncertain">
+        <HelpCircle size={15} aria-hidden="true" />
+        Needs Confirmation
       </span>
     );
   }

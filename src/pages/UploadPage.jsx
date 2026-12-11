@@ -37,12 +37,17 @@ export default function UploadPage() {
     previewUrl,
     handleFileUpload,
     removeUploadedFile,
+    isExtracting,
+    extractionProgress,
+    extractionError,
+    extractedReport,
     selectedLanguage,
     setSelectedLanguage,
     supportedLanguages,
     selectedSampleId,
     setSelectedSampleId,
     sampleReports,
+    setDataSourceMode,
   } = useReport();
 
   const validateAndAttach = (file) => {
@@ -192,12 +197,41 @@ export default function UploadPage() {
                 </div>
               )}
 
-              <p className="frontend-demo-note">
-                <CheckCircle2 size={15} aria-hidden="true" />
-                File ready. Since this is a frontend-only prototype (no backend OCR
-                yet), proceeding will display the selected <strong>Sample Data</strong>{' '}
-                below without modifying any values.
-              </p>
+              {isExtracting && (
+                <div className="extraction-progress-box" aria-live="polite">
+                  <div className="progress-header">
+                    <span>{extractionProgress.message || 'Extracting report text...'}</span>
+                    <strong>{extractionProgress.percent}%</strong>
+                  </div>
+                  <div className="progress-track">
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${extractionProgress.percent}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {!isExtracting && extractionError && (
+                <div className="upload-error" role="alert">
+                  <AlertTriangle size={16} aria-hidden="true" />
+                  <span>{extractionError}</span>
+                </div>
+              )}
+
+              {!isExtracting && extractedReport && extractedReport.tests.length > 0 && (
+                <p className="frontend-demo-note">
+                  <CheckCircle2 size={15} aria-hidden="true" />
+                  <span>
+                    Extracted <strong>{extractedReport.tests.length} test(s)</strong> via{' '}
+                    <strong>{extractedReport.extractionMethod}</strong>
+                    {extractedReport.tests.some((t) => t.isUncertain)
+                      ? ` (${extractedReport.tests.filter((t) => t.isUncertain).length} flagged for manual confirmation)`
+                      : ''}
+                    . Values are taken directly from your report.
+                  </span>
+                </p>
+              )}
             </div>
           ) : (
             <div className="no-file-note">
@@ -247,13 +281,12 @@ export default function UploadPage() {
               </span>
             </div>
             <p className="field-help">
-              Select which sample report to inspect on the Analysis, Translation, and
-              Summary pages:
+              Optional demo data if you do not have a report file to upload right now:
             </p>
 
             <div className="sample-dataset-list">
               {sampleReports.map((report) => {
-                const isSelected = selectedSampleId === report.id;
+                const isSelected = selectedSampleId === report.id && !uploadedFile;
                 return (
                   <label
                     key={report.id}
@@ -263,8 +296,11 @@ export default function UploadPage() {
                       type="radio"
                       name="sample-report"
                       value={report.id}
-                      checked={isSelected}
-                      onChange={() => setSelectedSampleId(report.id)}
+                      checked={selectedSampleId === report.id}
+                      onChange={() => {
+                        setSelectedSampleId(report.id);
+                        setDataSourceMode('sample');
+                      }}
                     />
                     <div>
                       <strong>{report.title}</strong>
@@ -291,9 +327,10 @@ export default function UploadPage() {
         <button
           type="button"
           className="btn btn-primary btn-lg"
+          disabled={isExtracting}
           onClick={() => navigate('/analysis')}
         >
-          Analyze Report
+          {isExtracting ? 'Extracting Report...' : 'Analyze Report'}
           <ArrowRight size={18} aria-hidden="true" />
         </button>
       </div>

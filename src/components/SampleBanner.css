@@ -12,6 +12,12 @@
   gap: 14px;
 }
 
+.sample-banner.is-extracted {
+  background: linear-gradient(135deg, #ecfeff 0%, #f0f9ff 100%);
+  border-color: #a5f3fc;
+  border-left-color: #0e7490;
+}
+
 .sample-banner-main {
   display: flex;
   align-items: flex-start;
@@ -34,10 +40,15 @@
   margin-top: 2px;
 }
 
+.sample-badge.extracted-badge {
+  background: #0e7490;
+}
+
 .sample-banner-copy {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  width: 100%;
 }
 
 .sample-banner-title {
@@ -60,9 +71,25 @@
   line-height: 1.45;
 }
 
-.sample-banner-note svg {
-  vertical-align: -2px;
-  color: var(--primary-dark);
+.banner-right-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.raw-ocr-preview {
+  margin-top: 10px;
+  padding: 12px;
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  max-height: 200px;
+  overflow: auto;
+  white-space: pre-wrap;
 }
 
 .sample-switcher {
