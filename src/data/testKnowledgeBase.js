@@ -194,7 +194,14 @@ export const TEST_KNOWLEDGE_BASE = [
     id: 'hba1c',
     canonicalName: 'HbA1c (Glycated Hemoglobin)',
     category: 'Blood Sugar',
-    aliases: ['glycated hemoglobin', 'glycosylated hemoglobin', 'hba1c', 'a1c'],
+    aliases: [
+      'hemoglobin a1c',
+      'haemoglobin a1c',
+      'glycated hemoglobin',
+      'glycosylated hemoglobin',
+      'hba1c',
+      'a1c',
+    ],
     definition: {
       en: 'HbA1c reflects your average blood sugar levels over the past 2 to 3 months.',
       kn: 'HbA1c ಕಳೆದ 2 ರಿಂದ 3 ತಿಂಗಳ ನಿಮ್ಮ ಸರಾಸರಿ ರಕ್ತದ ಸಕ್ಕರೆ ಮಟ್ಟವನ್ನು ತೋರಿಸುತ್ತದೆ.',
